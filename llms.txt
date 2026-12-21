@@ -1,0 +1,21 @@
+# Jarvis Main
+
+> Jarvis Main is an Apple Silicon blueprint for running a local AI assistant around the clock. Start with one component, test it offline, then connect it to your own runtime. MIT licensed.
+
+## Local setup
+
+Use Python 3.10+ on macOS. Install FFmpeg with ffprobe for the media tests. The tests need no model weights.
+Run `python3 -m unittest discover -s tests -v` from the repository root.
+
+- Start with guard/README.md. Use trusted staging, an independent backup and a stopped target. Keep --apply out of setup.
+- Review guard/gateway.sb.example before adapting it. Preserve outbound denial.
+- Use inference/jarvis_model_switch.py with a scratch --state for testing. Never replace an active pointer or restart a model during setup.
+- Review the external volume and both cache limits before running inference/splash_serve.sh.
+- Preview the service plist only. Never install a LaunchAgent, grant Full Disk Access or respond to a permission dialog on the user’s behalf.
+- Use synthetic local media and disposable RSI ledgers. Keep real recordings and operator logs outside the repository.
+
+## Documentation
+
+- [Quickstart](https://github.com/mertegemencaliskan/jarvis-main#manual-quickstart)
+- [Agent instructions](https://github.com/mertegemencaliskan/jarvis-main/blob/main/AGENTS.md)
+- [Tests](https://github.com/mertegemencaliskan/jarvis-main/tree/main/tests)
