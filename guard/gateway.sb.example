@@ -1,0 +1,11 @@
+; Example Seatbelt profile for a local gateway process. Template only:
+; adjust paths for your install and test with `sandbox-exec -f` before use.
+(version 1)
+(deny default)
+(import "system.sb")
+(allow process-fork)
+(allow process-exec* (subpath "/usr/bin") (subpath "/bin"))
+(allow file-read* (subpath "/usr") (subpath "/bin") (subpath "/System") (subpath "/Library"))
+(allow file-read* (subpath (param "WORKSPACE")))
+(allow file-write* (subpath (param "WORKSPACE")))
+(deny network-outbound)

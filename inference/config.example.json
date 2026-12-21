@@ -1,0 +1,6 @@
+{
+  "profiles": {
+    "fast": {"model": "YOUR_FAST_MODEL_ID"},
+    "quality": {"model": "YOUR_QUALITY_MODEL_ID"}
+  }
+}
