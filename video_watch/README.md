@@ -15,10 +15,18 @@ unreadable input fails closed.
   - `detect_transients(samples)` — raw-PCM peak-jump helper (legacy).
 - `watch.py` — `frame_at`, `zoom_window`, `parse_crop`, `extract_frame`,
   plus a CLI.
+- `scout.py` — Stage-1 keyframe scout (`scout_video`, `select_peaks`): scans
+  long videos with boundary-free 2-frame `V-JEPA 2` (optional FP16 subprocess,
+  ~0.78 GB MPS VRAM so a resident LLM stays warm) or a zero-dependency 16×16
+  `grid` fallback, deduplicates repeated states, and extracts `768px` overview
+  PNGs before selective full-res Round-2 zoom.
 
 ## CLI
 
 ```bash
+# Stage-1 scout: flag state changes and dump 768px overview PNGs
+python3 -m video_watch.scout input.mp4 --backend auto --max-frames 12 --out-dir kfs/
+
 # still at 1.5 s
 python3 -m video_watch.watch input.mp4 --at 1500 --out frame.png
 
