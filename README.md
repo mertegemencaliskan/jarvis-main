@@ -16,6 +16,53 @@
 - **Leave permissions to the owner.** Check for a visible system dialog on Desktop 1 before delivering a prompt.
 - **Check what happened.** Measure audio onsets, inspect video frames and compare expected results with actual results offline.
 
+## Hardware & measured speeds
+
+**Host:** Apple M5 Pro · 18-core CPU (6P + 12E) · 20-core GPU (Metal 4) · 48 GB unified memory · macOS 27.2 · Splash 1.9.1 · external USB4 NVMe SSD prompt cache (`80G` quota, `50G/day` cap). One resident model at a time under a `32G` Metal cap.
+
+| Model | Quant + Draft | Context & KV | Metal RAM | Measured decode (tok/s) | Status |
+| --- | --- | --- | --- | --- | --- |
+| **Muse Glimmer 1.5 30B** | `UD-Q4_K_XL` + `mmproj-BF16` + `DFlash2` | `1024K` · `INT8` (`1.54M` tokens) | `22.5 GB` | `47.4` prose · `87.3` tools · `45.8` vision | **Default** (native video + image + PDF) |
+| **Qwen4-35B-A3B** | `UD-Q4_K_XL` + `mmproj-BF16` + `DFlash2-Agent` | `1024K` · `NVFP4` (`946K` tokens) | `27.3 GB` | `91.7` prose · `265.6` tools · `129.1` vision<sup>1</sup> | **Fast fallback** (MoE, 3B active) |
+| **Qwen3.8-27B** | `OptiQ-4bit` + `DFlash2` *(Splash 1.7.5)* | `256K` · `INT8` (`262K`, `0` spill) | `23.9 GB` | `52.6–81.9` peak · `31.5–35.0` @ 93 W | Previous resident |
+| **Qwen3.8-Flash-Next** | `IQ3_XXS` (`75.8 GB`) + `DFlash2` | On-demand slot (`27G` cap) | SSD-streamed | Not benchmarked — slower than resident on 48 GB | Retired (needs ≥96 GB RAM) |
+
+<sub><sup>1</sup> Earlier MLX `Qwen4-35B-A3B-4bit` + `DFlash2-Agent` measured `183–230 tok/s` on Python/JSON loops (`165.7 tok/s` at 16.5K context) before moving to `UD-Q4_K_XL`.</sub>
+
+### Exact Splash config
+
+Shared flags for both 1M-context resident profiles (`glimmer` and `qwen4`):
+
+```bash
+--port 8000 --max-context 1024K --max-memory 32G --max-concurrent-requests 3 \
+--idle-release off --persistent-cache --cache-dir /Volumes/YOUR_SSD/splash_cache \
+--max-cache-disk 80G --max-cache-disk-writes 50G --cache-history-spacing 64K \
+--default-reasoning-effort none --thinking-token-budget 12288 --strict-thinking auto \
+--no-webui --offline
+```
+
+Model-specific flags (pass alongside the shared flags above):
+
+```bash
+# Muse Glimmer 1.5 30B (dense; omit Qwen4-only --ple-file-cache / --state-format / --cached-states)
+splash serve \
+  --model unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL \
+  --model-dir /path/to/muse_glimmer_1_5_30b_ud_q4_k_xl \
+  --mmproj /path/to/mmproj-Muse-Glimmer-1.5-30B-BF16.gguf \
+  --draft-model /path/to/meta-models/Muse-Glimmer-1.5-30B-assistant \
+  --kv-format int8
+
+# Qwen4-35B-A3B (MoE; streams 11.5 GB PLE table from SSD via --ple-file-cache on)
+splash serve \
+  --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL \
+  --model-dir /path/to/qwen4_35b_a3b_ud_q4_k_xl \
+  --mmproj /path/to/mmproj-BF16.gguf \
+  --draft-model /path/to/dari-ai/Qwen4-35B-A3B-DFlash2-Agent \
+  --kv-format nvfp4 --ple-file-cache on --state-format bf16 --cached-states int8
+```
+
+For **Qwen3.8-27B** (`Splash 1.7.5`), use `mlx-community/Qwen3.8-27B-OptiQ-4bit` + `incoai/Qwen3.8-27B-DFlash2` with `--max-context 256K --max-memory 31G --kv-format int8 --cached-states int8`.
+
 ## Install
 
 ### Ask your AI agent
