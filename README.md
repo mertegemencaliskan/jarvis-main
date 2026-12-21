@@ -65,11 +65,11 @@ For **Qwen3.8-27B** (`Splash 1.7.5`), use `mlx-community/Qwen3.8-27B-OptiQ-4bit`
 
 ### Two-stage video scouting (`V-JEPA 2` → `Muse Glimmer 1.5`)
 
-On long videos, feeding raw `video/mp4` straight into a 30B VLM burns tens of thousands of prefill tokens. [video_watch/scout.py](video_watch/scout.py) adds a lightweight Stage-1 latent scout (`facebook/vjepa2-vitl-fpc64-256` FP16 on MPS, zero-ML `grid` fallback) in front of Muse Glimmer 1.5 + Round-2 full-res zoom — measured on the same 48 GB M5 Pro while Splash stayed resident and warm:
+On long videos, feeding raw `video/mp4` straight into a 30B VLM burns tens of thousands of prefill tokens. [video_watch/scout.py](video_watch/scout.py) — also published as a standalone, VLM-agnostic package with benchmark charts and reproducible scripts at **[mertegemencaliskan/jepa-scout](https://github.com/mertegemencaliskan/jepa-scout)** — adds a lightweight Stage-1 latent scout (`facebook/vjepa2-vitl-fpc64-256` FP16 on MPS, zero-ML `grid` fallback) in front of Muse Glimmer 1.5 + Round-2 full-res zoom, measured on the same 48 GB M5 Pro while Splash stayed resident and warm:
 
 | Clip | Native `video/mp4` → Glimmer | Stage-1 `V-JEPA 2` Scout + `768px` PNGs → Glimmer | Token win | Speed win |
 | --- | --- | --- | --- | --- |
-| **39 s sports** (`1080p`, pan) | `10,048` tok · `44.8 s` TTFT | `3,470` tok · `8.9 s` (`1.5 s` scout + `7.4 s` TTFT, 8 frames) | **2.9× fewer** | **5.0× faster** |
+| **39 s motion graphics** (`1080p`) | `10,048` tok · `44.8 s` TTFT | `3,470` tok · `8.9 s` (`1.5 s` scout + `7.4 s` TTFT, 8 frames) | **2.9× fewer** | **5.0× faster** |
 | **108 s mobile UI** | `24,565` tok · `108.8 s` TTFT | `3,887` tok · `10.5 s` (`2.9 s` scout + `7.6 s` TTFT, 10 frames) | **6.3× fewer** | **10.4× faster** |
 | **600 s (10 min)** (`720p`) | `78,169` tok · timed out `>300 s` | `6,776` tok · `~35 s` (`16 frames`) + `2` full-res zooms (`2,583` tok, `7.9 s`) | **11.5× fewer** | **Finishes vs. timeout** |
 
