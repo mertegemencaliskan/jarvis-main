@@ -63,20 +63,19 @@ splash serve \
 
 For **Qwen3.8-27B** (`Splash 1.7.5`), use `mlx-community/Qwen3.8-27B-OptiQ-4bit` + `incoai/Qwen3.8-27B-DFlash2` with `--max-context 256K --max-memory 31G --kv-format int8 --cached-states int8`.
 
-### Two-stage video scouting (`V-JEPA 2` → `Muse Glimmer 1.5`)
+### Long videos: a few small frames first
 
-On long videos, feeding raw `video/mp4` straight into a 30B VLM burns tens of thousands of prefill tokens. [video_watch/scout.py](video_watch/scout.py) — also published as a standalone, VLM-agnostic package with benchmark charts and reproducible scripts at **[mertegemencaliskan/jepa-scout](https://github.com/mertegemencaliskan/jepa-scout)** — adds a lightweight Stage-1 latent scout (`facebook/vjepa2-vitl-fpc64-256` FP16 on MPS, zero-ML `grid` fallback) in front of Muse Glimmer 1.5 + Round-2 full-res zoom, measured on the same 48 GB M5 Pro while Splash stayed resident and warm:
+Feeding a raw `video/mp4` straight into a 30B VLM burns tens of thousands of prefill tokens. [video_watch/scout.py](video_watch/scout.py) picks a few frames first (a 16x16 grid comparison, standard library only), and full-resolution crops follow only where detail matters. Measured once on a 48 GB M5 Pro with Muse Glimmer 1.5 on Splash:
 
-| Clip | Native `video/mp4` → Glimmer | Stage-1 `V-JEPA 2` Scout + `768px` PNGs → Glimmer | Token win | Speed win |
-| --- | --- | --- | --- | --- |
-| **39 s motion graphics** (`1080p`) | `10,048` tok · `44.8 s` TTFT | `3,470` tok · `8.9 s` (`1.5 s` scout + `7.4 s` TTFT, 8 frames) | **2.9× fewer** | **5.0× faster** |
-| **108 s mobile UI** | `24,565` tok · `108.8 s` TTFT | `3,887` tok · `10.5 s` (`2.9 s` scout + `7.6 s` TTFT, 10 frames) | **6.3× fewer** | **10.4× faster** |
-| **600 s (10 min)** (`720p`) | `78,169` tok · timed out `>300 s` | `6,776` tok · `~35 s` (`16 frames`) + `2` full-res zooms (`2,583` tok, `7.9 s`) | **11.5× fewer** | **Finishes vs. timeout** |
+| Clip | Whole `video/mp4` | A few `768px` frames |
+| --- | --- | --- |
+| **39 s motion graphics** (`1080p`) | `10,048` tokens, `44.8 s` to first token | `3,470` tokens, `8.9 s` (8 frames) |
+| **108 s mobile UI** | `24,565` tokens, `108.8 s` | `3,887` tokens, `10.5 s` (10 frames) |
+| **600 s** (`720p`) | `78,169` tokens, no answer after `300 s` | `6,776` tokens, `~35 s` (16 frames) |
 
-Three empirical rules that made it work:
-- **Keep Splash warm:** `V-JEPA 2 ViT-L` FP16 peaks at **`0.78 GB` MPS VRAM** inside an ephemeral subprocess (25–42× real-time) — no need to unload the `22.5 GB` 30B model or flush its KV cache.
-- **Boundary-free 2-frame tubelets (not 16-frame chunks):** Bidirectional attention inside 16-frame chunks creates false spikes at chunk seams. Independent 2-frame tubelets fusing global + `4×4` region cosine delta remove seams, raise signal-to-noise **3×** over pixel-diff under camera pan/flicker (`25.3×` vs `8.5×` on gameplay; `19.9×` vs `6.0×` on synthetic pan+flicker), and reach **5/5** state-change recall.
-- **Never send full-res PNGs for Stage-2 overview:** 8 full-res `1080p` PNGs cost **`21,758` tokens (`51.7 s` TTFT)** — 2.2× *worse* than native MP4. Send **`768px` overview PNGs** (`~400` tok/frame), then pull full-res crops only in Round 2 (`video_watch/watch.py`) for OCR or fine detail.
+<sub>Times include 1.5 to 2.9 s for an earlier, model-based frame picker on the first two clips. The saving comes from sending fewer, smaller frames; evenly spaced frames save the same tokens.</sub>
+
+- **Never send full-resolution PNGs for the overview:** 8 of them at `1080p` cost **`21,758` tokens (`51.7 s`)**, 2.2 times more than the MP4 itself. Send `768px` frames (about `400` tokens each), then crop in full resolution for text or fine detail ([video_watch/watch.py](video_watch/watch.py)).
 
 ## Install
 
