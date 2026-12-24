@@ -1,6 +1,6 @@
 # Jarvis Main for agents
 
-Start with the [README](README.md). Work in a fresh checkout or inspect existing changes first.
+Start with the [README](README.md) and [details](docs/DETAILS.md). Work in a fresh checkout or inspect existing changes first.
 
 ## Local verification
 
